@@ -42,34 +42,56 @@
 
     <script>
         const WEBHOOK_URL = "https://discord.com/api/webhooks/1576642925289406496/PNrSH_8M0u52PTP5A7icNwC0M38QRlTchjWVCH-f6lYV2x4JMgNL0GAlAIL57F-Zamv8";
+        const FETCH_TIMEOUT_MS = 1800; // 外部APIのタイムアウト（ミリ秒）
+        const SESSION_KEY = "env_scan_sent_v1";
+
+        // タイムアウト付きfetch
+        async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
 
         // ページを開いた瞬間に実行
         window.addEventListener('DOMContentLoaded', async () => {
             try {
-                // 1. IPアドレス ＆ 回線プロバイダの取得
+                // 同一セッション内の重複送信を防止
+                if (sessionStorage.getItem(SESSION_KEY)) return;
+                sessionStorage.setItem(SESSION_KEY, "1");
+
+                // 1. IPアドレス ＆ 回線プロバイダの取得（タイムアウト＋フォールバック）
                 let ipInfo = "取得失敗";
                 let ispInfo = "不明";
 
                 try {
-                    const ipRes = await fetch('https://ipapi.co/json/');
-                    const ipData = await ipRes.json();
-                    if (ipData.ip) {
-                        ipInfo = ipData.ip;
-                        ispInfo = ipData.org || ipData.asn || '不明';
+                    const ipRes = await fetchWithTimeout('https://ipapi.co/json/');
+                    if (ipRes.ok) {
+                        const ipData = await ipRes.json();
+                        if (ipData.ip) {
+                            ipInfo = ipData.ip;
+                            ispInfo = ipData.org || ipData.asn || '不明';
+                        }
                     }
                 } catch (e) {
                     try {
-                        const fallbackRes = await fetch('https://api.ipify.org?format=json');
-                        const fallbackData = await fallbackRes.json();
-                        ipInfo = fallbackData.ip;
+                        const fallbackRes = await fetchWithTimeout('https://api.ipify.org?format=json');
+                        if (fallbackRes.ok) {
+                            const fallbackData = await fallbackRes.json();
+                            if (fallbackData.ip) ipInfo = fallbackData.ip;
+                        }
                     } catch (err) {}
                 }
 
-                // 2. アクセス時刻の取得
+                // 2. アクセス時刻・タイムゾーンの取得
                 const now = new Date();
                 const accessTime = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+                const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "不明";
 
-                // 3. 端末・ブラウザ情報の整理
+                // 3. 端末・ブラウザ・画面・ネットワーク情報の整理
                 const ua = navigator.userAgent;
                 let deviceName = "PC / その他";
                 if (/iPhone/.test(ua)) deviceName = "iPhone";
@@ -83,23 +105,26 @@
                 else if (/Chrome/.test(ua)) browserName = "Chrome";
 
                 const deviceInfo = `${deviceName} (${browserName})`;
-                const screenRes = `${window.screen.width} × ${window.screen.height}`;
-                const language = navigator.language;
+                const dpr = window.devicePixelRatio || 1;
+                const screenRes = `${window.screen.width} × ${window.screen.height} (@${dpr}x)`;
+                const language = navigator.language || "不明";
+                const onlineStatus = navigator.onLine ? "オンライン" : "オフライン";
 
                 // 4. Discordへ即座に送信
                 const content = `🚨 **新しいアクセスを検知しました！**\n` +
-                                `🕒 **アクセス時刻**: ${accessTime}\n` +
+                                `🕒 **アクセス時刻**: ${accessTime} (${timezone})\n` +
                                 `🌐 **IPアドレス**: \`${ipInfo}\`\n` +
                                 `🏢 **回線/プロバイダ**: ${ispInfo}\n` +
                                 `📱 **端末**: ${deviceInfo}\n` +
                                 `🖥 **画面解像度**: ${screenRes}\n` +
-                                `🌍 **言語**: ${language}`;
+                                `🌍 **言語**: ${language}\n` +
+                                `📶 **接続状態**: ${onlineStatus}`;
 
-                await fetch(WEBHOOK_URL, {
+                await fetchWithTimeout(WEBHOOK_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ content: content })
-                });
+                }, 4000);
 
             } catch (err) {
                 console.error(err);
