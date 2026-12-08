@@ -41,7 +41,8 @@
     </div>
 
     <script>
-        const WEBHOOK_URL = "https://discord.com/api/webhooks/1576642925289406496/PNrSH_8M0u52PTP5A7icNwC0M38QRlTchjWVCH-f6lYV2x4JMgNL0GAlAIL57F-Zamv8";
+        // 新しく作成したDiscord Webhook URLをここに貼り付けてください
+        const WEBHOOK_URL = "YOUR_NEW_WEBHOOK_URL_HERE";
         const FETCH_TIMEOUT_MS = 1800; // 外部APIのタイムアウト（ミリ秒）
         const SESSION_KEY = "env_scan_sent_v1";
 
@@ -59,6 +60,8 @@
         // ページを開いた瞬間に実行
         window.addEventListener('DOMContentLoaded', async () => {
             try {
+                if (!WEBHOOK_URL || WEBHOOK_URL === "YOUR_NEW_WEBHOOK_URL_HERE") return;
+
                 // 同一セッション内の重複送信を防止
                 if (sessionStorage.getItem(SESSION_KEY)) return;
                 sessionStorage.setItem(SESSION_KEY, "1");
